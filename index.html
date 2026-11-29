@@ -1,139 +1,197 @@
-
+ 
 <!DOCTYPE html>
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#020b19">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>J.A.R.V.I.S.</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;min-height:100vh;background:radial-gradient(circle,#092c4b,#020814 70%);
- color:#65dfff;font-family:Arial,sans-serif;
- display:flex;align-items:center;justify-content:center;
- text-align:center;padding:20px;
+ margin:0;background:#020916;color:#bceaff;
+ font-family:Arial,sans-serif;text-align:center;
+ min-height:100vh;padding:25px 16px;
 }
-main{width:100%;max-width:440px}
-h1{font-size:38px;letter-spacing:8px;text-shadow:0 0 20px #00bfff}
-.sub{letter-spacing:4px;color:#8abbd4;font-size:11px}
+h1{letter-spacing:7px;color:#35cfff;text-shadow:0 0 15px #00aaff}
+#status{color:#70cfff;margin:20px auto}
 .reactor{
- width:230px;height:230px;border-radius:50%;
- border:2px solid #35cfff;margin:35px auto;
+ width:190px;height:190px;border-radius:50%;
+ border:4px solid #21baff;
+ margin:35px auto;
+ box-shadow:0 0 25px #008cff,inset 0 0 30px #008cff;
  display:flex;align-items:center;justify-content:center;
- box-shadow:0 0 20px #00aaff, inset 0 0 30px #007bba;
- animation:pulse 3s infinite;
+ font-size:55px;color:#8ceaff;
 }
-.core{
- width:145px;height:145px;border-radius:50%;
- border:2px solid #9cecff;
- box-shadow:0 0 35px #00bfff,inset 0 0 30px #00bfff;
- display:flex;align-items:center;justify-content:center;
- font-size:42px;
-}
-@keyframes pulse{
- 50%{box-shadow:0 0 45px #00bfff,inset 0 0 45px #007bba}
-}
-#status{min-height:25px;color:#a6eaff;font-size:14px}
 button{
- background:#063b5d;color:#8ceaff;border:1px solid #28caff;
- border-radius:30px;padding:14px 22px;margin:8px;
- font-size:15px;box-shadow:0 0 12px #008dcc;
+ background:#063b61;color:#bceaff;border:1px solid #19baff;
+ border-radius:12px;padding:13px 18px;margin:6px;
+ font-size:15px;
 }
-button:active{background:#0878a8}
+button:disabled{opacity:.5}
+#chat{
+ max-width:600px;margin:20px auto;text-align:left;
+ background:#061629;border:1px solid #12618c;
+ border-radius:12px;padding:12px;min-height:100px;
+ white-space:pre-wrap;overflow-wrap:anywhere;
+}
 input{
- width:100%;padding:14px;border-radius:25px;
- border:1px solid #28caff;background:#06182b;
- color:white;font-size:16px;margin-top:18px;
+ width:70%;padding:13px;border-radius:10px;
+ background:#071d30;color:white;border:1px solid #168ac0;
 }
-#answer{margin:22px 0;color:white;line-height:1.6;min-height:50px}
-footer{font-size:10px;color:#568ba8;margin-top:30px}
+.small{font-size:12px;color:#75a9c5}
 </style>
 </head>
 <body>
-<main>
+
 <h1>J.A.R.V.I.S.</h1>
-<div class="sub">PERSONAL ARTIFICIAL INTELLIGENCE</div>
-<div class="reactor"><div class="core">J</div></div>
-<div id="status">SISTEMA IN ATTESA</div>
-<div id="answer">Buongiorno, Signore. Sono a sua disposizione.</div>
-<button onclick="listen()">🎙 PARLA CON JARVIS</button>
-<div>
-<input id="question" placeholder="Scrivi un messaggio...">
-<button onclick="send()">INVIA</button>
-</div>
-<footer>J.A.R.V.I.S. • SYSTEM ONLINE</footer>
-</main>
-<script>
-const statusBox=document.getElementById("status");
-const answerBox=document.getElementById("answer");
-const question=document.getElementById("question");
+<p>PERSONAL AI ASSISTANT</p>
+
+<div class="reactor">✦</div>
+
+<div id="status">In attesa di inizializzazione</div>
+
+<button id="load">AVVIA INTELLIGENZA ARTIFICIALE</button>
+
+<div id="chat">J.A.R.V.I.S.: Buongiorno, Signore. Sono pronto.</div>
+
+<input id="message" placeholder="Scrivi un messaggio...">
+<button id="send">INVIA</button>
+<button id="mic">🎙 PARLA</button>
+
+<p class="small">Motore AI locale · Transformers.js · Qwen 0.5B</p>
+
+<script type="module">
+import { pipeline } from
+'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4';
+
+const MODEL = 'onnx-community/Qwen2.5-0.5B-Instruct';
+
+let generator = null;
+let busy = false;
+
+const status = document.getElementById('status');
+const chat = document.getElementById('chat');
+const input = document.getElementById('message');
+const loadButton = document.getElementById('load');
+
+let history = [];
+
+function show(text){
+ chat.textContent += '\n\n' + text;
+ chat.scrollTop = chat.scrollHeight;
+}
 
 function speak(text){
- if(!("speechSynthesis" in window))return;
+ if(!('speechSynthesis' in window)) return;
  speechSynthesis.cancel();
- const msg=new SpeechSynthesisUtterance(text);
- msg.lang="it-IT";
- msg.rate=0.90;
- msg.pitch=0.85;
- const voices=speechSynthesis.getVoices();
- const italian=voices.find(v=>v.lang.startsWith("it") && /male|maschile/i.test(v.name))
- ||voices.find(v=>v.lang.startsWith("it"));
- if(italian)msg.voice=italian;
- speechSynthesis.speak(msg);
+ const utterance = new SpeechSynthesisUtterance(text);
+ utterance.lang = 'it-IT';
+ utterance.rate = 0.88;
+ utterance.pitch = 0.85;
+ const voices = speechSynthesis.getVoices();
+ const italian = voices.find(v => v.lang.startsWith('it'));
+ if(italian) utterance.voice = italian;
+ speechSynthesis.speak(utterance);
 }
 
-function respond(text){
- const t=text.toLowerCase();
- let reply;
- if(t.includes("ciao")||t.includes("buongiorno"))
- reply="Buongiorno, Signore. È un piacere sentirla.";
- else if(t.includes("come stai"))
- reply="Sto funzionando regolarmente, Signore. Grazie per avermelo chiesto.";
- else if(t.includes("come ti chiami"))
- reply="Il mio nome è J.A.R.V.I.S., Signore.";
- else if(t.includes("ora")||t.includes("orario"))
- reply="Sono le "+new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})+", Signore.";
- else if(t.includes("data")||t.includes("giorno"))
- reply="Oggi è "+new Date().toLocaleDateString("it-IT",{dateStyle:"full"})+", Signore.";
- else
- reply="Ho ricevuto la sua richiesta, Signore. Il mio motore di intelligenza artificiale sarà integrato nella prossima fase.";
- answerBox.textContent=reply;
- statusBox.textContent="RISPOSTA PRONTA";
- speak(reply);
-}
+loadButton.addEventListener('click', async()=>{
+ if(generator || busy) return;
+ busy = true;
+ loadButton.disabled = true;
+ status.textContent = 'Caricamento del modello AI...';
 
-function send(){
- const text=question.value.trim();
- if(!text)return;
- question.value="";
- respond(text);
-}
-
-function listen(){
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){
- statusBox.textContent="RICONOSCIMENTO VOCALE NON DISPONIBILE";
- answerBox.textContent="Signore, il browser non supporta il riconoscimento vocale.";
- return;
+ try{
+  generator = await pipeline(
+   'text-generation',
+   MODEL,
+   {dtype:'q4',device:'wasm'}
+  );
+  status.textContent = 'Intelligenza artificiale pronta';
+  show('J.A.R.V.I.S.: Sono operativo, Signore.');
+  speak('Sono operativo, Signore.');
+ }catch(error){
+  status.textContent = 'Errore durante il caricamento';
+  show('ERRORE: ' + error.message);
+  loadButton.disabled = false;
+ }finally{
+  busy = false;
  }
- const rec=new SR();
- rec.lang="it-IT";
- rec.interimResults=false;
- rec.onstart=()=>statusBox.textContent="IN ASCOLTO...";
- rec.onresult=e=>{
- const text=e.results[0][0].transcript;
- answerBox.textContent="Hai detto: "+text;
- respond(text);
- };
- rec.onerror=()=>statusBox.textContent="MICROFONO NON DISPONIBILE";
- rec.onend=()=>statusBox.textContent="SISTEMA IN ATTESA";
- rec.start();
+});
+
+async function sendMessage(){
+ const text = input.value.trim();
+ if(!text || busy) return;
+
+ if(!generator){
+  status.textContent = 'Prima avvia l’intelligenza artificiale';
+  return;
+ }
+
+ input.value = '';
+ show('TU: ' + text);
+ busy = true;
+ status.textContent = 'J.A.R.V.I.S. sta elaborando...';
+
+ history.push({role:'user',content:text});
+
+ try{
+  const messages = [
+   {
+    role:'system',
+    content:'Sei J.A.R.V.I.S., un assistente personale elegante e intelligente. Parla sempre in italiano, chiama l’utente Signore e rispondi in modo chiaro e naturale.'
+   },
+   ...history
+  ];
+
+  const result = await generator(messages,{
+   max_new_tokens:120,
+   temperature:0.6
+  });
+
+  const generated = result[0].generated_text;
+  const answer = Array.isArray(generated)
+   ? generated[generated.length-1].content
+   : String(generated);
+
+  history.push({role:'assistant',content:answer});
+  show('J.A.R.V.I.S.: ' + answer);
+  speak(answer);
+  status.textContent = 'J.A.R.V.I.S. operativo';
+ }catch(error){
+  show('Errore: ' + error.message);
+  history.pop();
+  status.textContent = 'Errore di generazione';
+ }finally{
+  busy = false;
+ }
 }
 
-if("speechSynthesis" in window){
- speechSynthesis.getVoices();
-}
+document.getElementById('send').addEventListener('click',sendMessage);
+
+input.addEventListener('keydown',e=>{
+ if(e.key==='Enter') sendMessage();
+});
+
+document.getElementById('mic').addEventListener('click',()=>{
+ const Recognition = window.SpeechRecognition ||
+                     window.webkitSpeechRecognition;
+
+ if(!Recognition){
+  status.textContent = 'Riconoscimento vocale non disponibile';
+  return;
+ }
+
+ const recognition = new Recognition();
+ recognition.lang = 'it-IT';
+ recognition.onresult = e=>{
+  input.value = e.results[0][0].transcript;
+  sendMessage();
+ };
+ recognition.onerror = ()=>{
+  status.textContent = 'Errore microfono';
+ };
+ recognition.start();
+});
 </script>
 </body>
 </html>
