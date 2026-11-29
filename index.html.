@@ -1,0 +1,139 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#020b19">
+<title>J.A.R.V.I.S.</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;background:radial-gradient(circle,#092c4b,#020814 70%);
+ color:#65dfff;font-family:Arial,sans-serif;
+ display:flex;align-items:center;justify-content:center;
+ text-align:center;padding:20px;
+}
+main{width:100%;max-width:440px}
+h1{font-size:38px;letter-spacing:8px;text-shadow:0 0 20px #00bfff}
+.sub{letter-spacing:4px;color:#8abbd4;font-size:11px}
+.reactor{
+ width:230px;height:230px;border-radius:50%;
+ border:2px solid #35cfff;margin:35px auto;
+ display:flex;align-items:center;justify-content:center;
+ box-shadow:0 0 20px #00aaff, inset 0 0 30px #007bba;
+ animation:pulse 3s infinite;
+}
+.core{
+ width:145px;height:145px;border-radius:50%;
+ border:2px solid #9cecff;
+ box-shadow:0 0 35px #00bfff,inset 0 0 30px #00bfff;
+ display:flex;align-items:center;justify-content:center;
+ font-size:42px;
+}
+@keyframes pulse{
+ 50%{box-shadow:0 0 45px #00bfff,inset 0 0 45px #007bba}
+}
+#status{min-height:25px;color:#a6eaff;font-size:14px}
+button{
+ background:#063b5d;color:#8ceaff;border:1px solid #28caff;
+ border-radius:30px;padding:14px 22px;margin:8px;
+ font-size:15px;box-shadow:0 0 12px #008dcc;
+}
+button:active{background:#0878a8}
+input{
+ width:100%;padding:14px;border-radius:25px;
+ border:1px solid #28caff;background:#06182b;
+ color:white;font-size:16px;margin-top:18px;
+}
+#answer{margin:22px 0;color:white;line-height:1.6;min-height:50px}
+footer{font-size:10px;color:#568ba8;margin-top:30px}
+</style>
+</head>
+<body>
+<main>
+<h1>J.A.R.V.I.S.</h1>
+<div class="sub">PERSONAL ARTIFICIAL INTELLIGENCE</div>
+<div class="reactor"><div class="core">J</div></div>
+<div id="status">SISTEMA IN ATTESA</div>
+<div id="answer">Buongiorno, Signore. Sono a sua disposizione.</div>
+<button onclick="listen()">🎙 PARLA CON JARVIS</button>
+<div>
+<input id="question" placeholder="Scrivi un messaggio...">
+<button onclick="send()">INVIA</button>
+</div>
+<footer>J.A.R.V.I.S. • SYSTEM ONLINE</footer>
+</main>
+<script>
+const statusBox=document.getElementById("status");
+const answerBox=document.getElementById("answer");
+const question=document.getElementById("question");
+
+function speak(text){
+ if(!("speechSynthesis" in window))return;
+ speechSynthesis.cancel();
+ const msg=new SpeechSynthesisUtterance(text);
+ msg.lang="it-IT";
+ msg.rate=0.90;
+ msg.pitch=0.85;
+ const voices=speechSynthesis.getVoices();
+ const italian=voices.find(v=>v.lang.startsWith("it") && /male|maschile/i.test(v.name))
+ ||voices.find(v=>v.lang.startsWith("it"));
+ if(italian)msg.voice=italian;
+ speechSynthesis.speak(msg);
+}
+
+function respond(text){
+ const t=text.toLowerCase();
+ let reply;
+ if(t.includes("ciao")||t.includes("buongiorno"))
+ reply="Buongiorno, Signore. È un piacere sentirla.";
+ else if(t.includes("come stai"))
+ reply="Sto funzionando regolarmente, Signore. Grazie per avermelo chiesto.";
+ else if(t.includes("come ti chiami"))
+ reply="Il mio nome è J.A.R.V.I.S., Signore.";
+ else if(t.includes("ora")||t.includes("orario"))
+ reply="Sono le "+new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})+", Signore.";
+ else if(t.includes("data")||t.includes("giorno"))
+ reply="Oggi è "+new Date().toLocaleDateString("it-IT",{dateStyle:"full"})+", Signore.";
+ else
+ reply="Ho ricevuto la sua richiesta, Signore. Il mio motore di intelligenza artificiale sarà integrato nella prossima fase.";
+ answerBox.textContent=reply;
+ statusBox.textContent="RISPOSTA PRONTA";
+ speak(reply);
+}
+
+function send(){
+ const text=question.value.trim();
+ if(!text)return;
+ question.value="";
+ respond(text);
+}
+
+function listen(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){
+ statusBox.textContent="RICONOSCIMENTO VOCALE NON DISPONIBILE";
+ answerBox.textContent="Signore, il browser non supporta il riconoscimento vocale.";
+ return;
+ }
+ const rec=new SR();
+ rec.lang="it-IT";
+ rec.interimResults=false;
+ rec.onstart=()=>statusBox.textContent="IN ASCOLTO...";
+ rec.onresult=e=>{
+ const text=e.results[0][0].transcript;
+ answerBox.textContent="Hai detto: "+text;
+ respond(text);
+ };
+ rec.onerror=()=>statusBox.textContent="MICROFONO NON DISPONIBILE";
+ rec.onend=()=>statusBox.textContent="SISTEMA IN ATTESA";
+ rec.start();
+}
+
+if("speechSynthesis" in window){
+ speechSynthesis.getVoices();
+}
+</script>
+</body>
+</html>
