@@ -14,8 +14,7 @@ body{
  margin:0;
  min-height:100vh;
  padding:25px 16px;
- background:
- radial-gradient(ellipse at center,#092747 0%,#020916 65%);
+ background:radial-gradient(ellipse at center,#092747 0%,#020916 65%);
  color:#bceaff;
  font-family:Arial,sans-serif;
  text-align:center;
@@ -41,8 +40,6 @@ h1{
  font-size:14px;
  min-height:20px;
 }
-
-/* REATTORE OLOGRAFICO */
 
 .reactor{
  position:relative;
@@ -74,7 +71,7 @@ h1{
  inset:13px;
  border-width:2px;
  border-color:transparent #58dfff transparent #58dfff;
- animation:rotateReverse 9s linear infinite;
+ animation:reverse 9s linear infinite;
 }
 
 .ring3{
@@ -100,15 +97,11 @@ h1{
  color:#d5faff;
  font-size:45px;
  background:radial-gradient(circle,#b8f5ff 0%,#19baff 20%,#07538e 55%,#02172d 75%);
- box-shadow:
- 0 0 20px #00aaff,
- 0 0 45px #008cff,
- inset 0 0 20px white;
+ box-shadow:0 0 20px #00aaff,0 0 45px #008cff,inset 0 0 20px white;
  animation:corePulse 3s ease-in-out infinite;
 }
 
-.reactor::before,
-.reactor::after{
+.reactor:before,.reactor:after{
  content:"";
  position:absolute;
  border-radius:50%;
@@ -116,44 +109,19 @@ h1{
  opacity:.5;
 }
 
-.reactor::before{
- inset:-10px;
-}
+.reactor:before{inset:-10px}
+.reactor:after{inset:6px;border-style:dotted}
 
-.reactor::after{
- inset:6px;
- border-style:dotted;
-}
-
-/* ANIMAZIONE DURANTE LA VOCE */
-
-body.speaking .ring1{
- animation-duration:2s;
-}
-
-body.speaking .ring2{
- animation-duration:2.5s;
-}
-
-body.speaking .ring3{
- animation-duration:4s;
-}
-
+body.speaking .ring1{animation-duration:2s}
+body.speaking .ring2{animation-duration:2.5s}
+body.speaking .ring3{animation-duration:4s}
 body.speaking .core{
  animation:coreSpeaking .65s ease-in-out infinite alternate;
 }
-
-body.speaking .ring4{
- animation:pulse .7s ease-in-out infinite;
-}
+body.speaking .ring4{animation:pulse .7s ease-in-out infinite}
 
 body.listening .core{
  animation:coreListening .8s ease-in-out infinite alternate;
-}
-
-body.listening .ring1,
-body.listening .ring3{
- animation-duration:3s;
 }
 
 body.loading .core{
@@ -164,7 +132,7 @@ body.loading .core{
  to{transform:rotate(360deg)}
 }
 
-@keyframes rotateReverse{
+@keyframes reverse{
  to{transform:rotate(-360deg)}
 }
 
@@ -200,13 +168,8 @@ button{
  box-shadow:0 0 12px #006dbb55;
 }
 
-button:active{
- transform:scale(.97);
-}
-
-button:disabled{
- opacity:.5;
-}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.5}
 
 #chat{
  max-width:600px;
@@ -236,15 +199,15 @@ input{
  outline:none;
 }
 
-input:focus{
- box-shadow:0 0 12px #008cff;
-}
+input:focus{box-shadow:0 0 12px #008cff}
 
 .small{
  font-size:11px;
  color:#75a9c5;
  margin-top:25px;
 }
+
+a{color:#65cfff}
 
 @media(prefers-reduced-motion:reduce){
  .ring,.core{animation-duration:20s!important}
@@ -257,7 +220,7 @@ input:focus{
 <h1>J.A.R.V.I.S.</h1>
 <p class="subtitle">PERSONAL AI ASSISTANT</p>
 
-<div class="reactor" id="reactor">
+<div class="reactor">
  <div class="ring ring1"></div>
  <div class="ring ring2"></div>
  <div class="ring ring3"></div>
@@ -280,6 +243,9 @@ J.A.R.V.I.S.: Buongiorno, Signore. Sono pronto.
 
 <p class="small">
 MOTORE AI LOCALE · QWEN 0.5B · VOCE ITALIANA
+<br>
+Meteo fornito da
+<a href="https://open-meteo.com/" target="_blank">Open-Meteo</a>
 </p>
 
 <script type="module">
@@ -304,10 +270,7 @@ function setMode(mode){
  document.body.classList.remove(
   'speaking','listening','loading'
  );
-
- if(mode){
-  document.body.classList.add(mode);
- }
+ if(mode) document.body.classList.add(mode);
 }
 
 function show(text){
@@ -317,48 +280,244 @@ function show(text){
 
 function speak(text){
 
- if(!('speechSynthesis' in window)){
-  status.textContent = 'Risposta pronta';
-  setMode('');
-  return;
- }
+ return new Promise(resolve=>{
 
- speechSynthesis.cancel();
+  if(!('speechSynthesis' in window)){
+   resolve();
+   return;
+  }
 
- const utterance =
-  new SpeechSynthesisUtterance(text);
+  speechSynthesis.cancel();
 
- utterance.lang = 'it-IT';
- utterance.rate = 0.92;
- utterance.pitch = 0.85;
+  const utterance =
+   new SpeechSynthesisUtterance(text);
 
- const voices = speechSynthesis.getVoices();
+  utterance.lang = 'it-IT';
+  utterance.rate = 0.92;
+  utterance.pitch = 0.85;
 
- const italian = voices.find(v =>
-  v.lang.toLowerCase().startsWith('it')
+  const voices = speechSynthesis.getVoices();
+
+  const italian = voices.find(v =>
+   v.lang.toLowerCase().startsWith('it')
+  );
+
+  if(italian) utterance.voice = italian;
+
+  utterance.onstart = ()=>{
+   setMode('speaking');
+   status.textContent = 'J.A.R.V.I.S. sta parlando...';
+  };
+
+  utterance.onend = ()=>{
+   setMode('');
+   status.textContent = 'J.A.R.V.I.S. operativo';
+   resolve();
+  };
+
+  utterance.onerror = ()=>{
+   setMode('');
+   status.textContent = 'J.A.R.V.I.S. operativo';
+   resolve();
+  };
+
+  speechSynthesis.speak(utterance);
+
+ });
+}
+
+/* METEO E POSIZIONE */
+
+function getPosition(){
+
+ return new Promise((resolve,reject)=>{
+
+  if(!navigator.geolocation){
+   reject(new Error('Posizione non supportata dal browser'));
+   return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+   position=>resolve(position),
+   error=>reject(error),
+   {
+    enableHighAccuracy:false,
+    timeout:15000,
+    maximumAge:900000
+   }
+  );
+
+ });
+
+}
+
+function weatherDescription(code){
+
+ const descriptions = {
+  0:'sereno',
+  1:'prevalentemente sereno',
+  2:'parzialmente nuvoloso',
+  3:'nuvoloso',
+  45:'nebbia',
+  48:'nebbia con depositi di brina',
+  51:'pioviggine leggera',
+  53:'pioviggine moderata',
+  55:'pioviggine intensa',
+  56:'pioviggine gelata leggera',
+  57:'pioviggine gelata intensa',
+  61:'pioggia leggera',
+  63:'pioggia moderata',
+  65:'pioggia intensa',
+  66:'pioggia gelata leggera',
+  67:'pioggia gelata intensa',
+  71:'neve leggera',
+  73:'nevicata moderata',
+  75:'nevicata intensa',
+  77:'nevischio',
+  80:'rovesci di pioggia leggeri',
+  81:'rovesci di pioggia moderati',
+  82:'rovesci di pioggia intensi',
+  85:'rovesci di neve leggeri',
+  86:'rovesci di neve intensi',
+  95:'temporale',
+  96:'temporale con grandine leggera',
+  99:'temporale con grandine intensa'
+ };
+
+ return descriptions[code] || 'condizioni variabili';
+}
+
+async function getWeather(){
+
+ status.textContent = 'Rilevamento della posizione...';
+ setMode('loading');
+
+ const position = await getPosition();
+
+ const latitude = position.coords.latitude;
+ const longitude = position.coords.longitude;
+
+ status.textContent = 'Consultazione delle previsioni meteo...';
+
+ const params = new URLSearchParams({
+
+  latitude:latitude,
+  longitude:longitude,
+
+  current:
+   'temperature_2m,apparent_temperature,weather_code,wind_speed_10m',
+
+  daily:
+   'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+
+  forecast_days:'1',
+  timezone:'auto'
+
+ });
+
+ const response = await fetch(
+  'https://api.open-meteo.com/v1/forecast?' +
+  params.toString()
  );
 
- if(italian){
-  utterance.voice = italian;
+ if(!response.ok){
+  throw new Error('Servizio meteo temporaneamente non disponibile');
  }
 
- utterance.onstart = ()=>{
-  setMode('speaking');
-  status.textContent = 'J.A.R.V.I.S. sta parlando...';
- };
+ const data = await response.json();
 
- utterance.onend = ()=>{
-  setMode('');
-  status.textContent = 'J.A.R.V.I.S. operativo';
- };
+ const current = data.current;
+ const daily = data.daily;
 
- utterance.onerror = ()=>{
-  setMode('');
-  status.textContent = 'J.A.R.V.I.S. operativo';
- };
+ const description =
+  weatherDescription(daily.weather_code[0]);
 
- speechSynthesis.speak(utterance);
+ const temperatureMin =
+  Math.round(daily.temperature_2m_min[0]);
+
+ const temperatureMax =
+  Math.round(daily.temperature_2m_max[0]);
+
+ const currentTemperature =
+  Math.round(current.temperature_2m);
+
+ const apparentTemperature =
+  Math.round(current.apparent_temperature);
+
+ const wind =
+  Math.round(current.wind_speed_10m);
+
+ const rain =
+  daily.precipitation_probability_max[0];
+
+ let report =
+  'Per oggi le previsioni indicano ' + description +
+  '. La temperatura minima sarà di ' +
+  temperatureMin + ' gradi e la massima di ' +
+  temperatureMax + ' gradi.';
+
+ if(rain !== null && rain !== undefined){
+  report +=
+   ' La probabilità massima di precipitazioni è del ' +
+   rain + ' per cento.';
+ }
+
+ report +=
+  ' Attualmente la temperatura è di ' +
+  currentTemperature + ' gradi, con una temperatura percepita di ' +
+  apparentTemperature + ' gradi.';
+
+ report +=
+  ' Il vento soffia a circa ' + wind +
+  ' chilometri orari.';
+
+ return report;
+
 }
+
+async function welcomeHome(){
+
+ show('J.A.R.V.I.S.: Bentornato, Signore.');
+
+ await speak('Bentornato, Signore.');
+
+ try{
+
+  const report = await getWeather();
+
+  show('J.A.R.V.I.S.: ' + report);
+
+  await speak(report);
+
+  setMode('');
+  status.textContent = 'J.A.R.V.I.S. operativo';
+
+ }catch(error){
+
+  setMode('');
+
+  let message =
+   'Non riesco a recuperare le previsioni meteorologiche.';
+
+  if(error.code === 1){
+   message =
+    'Per comunicarle il meteo della sua posizione ho bisogno del permesso di accesso alla posizione del telefono.';
+  }else if(error.code === 2 || error.code === 3){
+   message =
+    'Non riesco a rilevare la posizione del telefono. Controlli che il GPS sia attivo.';
+  }
+
+  show('J.A.R.V.I.S.: ' + message);
+
+  await speak(message);
+
+  status.textContent = 'J.A.R.V.I.S. operativo';
+
+ }
+
+}
+
+/* AVVIO INTELLIGENZA ARTIFICIALE */
 
 loadButton.addEventListener('click',async()=>{
 
@@ -397,11 +556,13 @@ loadButton.addEventListener('click',async()=>{
   );
 
   setMode('');
-  status.textContent = 'Intelligenza artificiale pronta';
+
+  status.textContent =
+   'Intelligenza artificiale pronta';
 
   show('J.A.R.V.I.S.: Sono operativo, Signore.');
 
-  speak('Sono operativo, Signore.');
+  await speak('Sono operativo, Signore.');
 
  }catch(error){
 
@@ -409,6 +570,7 @@ loadButton.addEventListener('click',async()=>{
   setMode('');
 
   status.textContent = 'Errore durante il caricamento';
+
   show('ERRORE: ' + error.message);
 
   loadButton.disabled = false;
@@ -421,17 +583,13 @@ loadButton.addEventListener('click',async()=>{
 
 });
 
+/* INVIO MESSAGGI */
+
 async function sendMessage(){
 
  const text = input.value.trim();
 
  if(!text || busy) return;
-
- if(!generator){
-  status.textContent =
-   'Prima avvia l’intelligenza artificiale';
-  return;
- }
 
  input.value = '';
 
@@ -439,22 +597,42 @@ async function sendMessage(){
 
  busy = true;
 
- setMode('loading');
- status.textContent = 'J.A.R.V.I.S. sta elaborando...';
-
- history.push({
-  role:'user',
-  content:text
- });
-
  try{
+
+  /* COMANDO SPECIALE: SONO A CASA */
+
+  if(/\bsono a casa\b/i.test(text)){
+
+   await welcomeHome();
+   return;
+
+  }
+
+  if(!generator){
+
+   status.textContent =
+    'Prima avvia l’intelligenza artificiale';
+
+   return;
+
+  }
+
+  setMode('loading');
+
+  status.textContent =
+   'J.A.R.V.I.S. sta elaborando...';
+
+  history.push({
+   role:'user',
+   content:text
+  });
 
   const messages = [
 
    {
     role:'system',
     content:
-     'Sei J.A.R.V.I.S., un assistente personale elegante e intelligente. Parla sempre in italiano, chiama l’utente Signore e rispondi in modo chiaro, naturale e conciso. Evita risposte troppo lunghe.'
+     'Sei J.A.R.V.I.S., un assistente personale elegante e professionale. Rispondi esclusivamente in italiano corretto. Non usare parole straniere, salvo nomi propri e termini tecnici indispensabili. Usa grammatica, ortografia e sintassi italiane impeccabili. Rivolgiti sempre all’utente chiamandolo Signore. Usa un tono raffinato, naturale e rispettoso. Rispondi in modo chiaro e conciso. Prima di concludere, controlla mentalmente che la frase sia grammaticalmente corretta.'
    },
 
    ...history.slice(-6)
@@ -463,7 +641,7 @@ async function sendMessage(){
 
   const result = await generator(messages,{
    max_new_tokens:60,
-   temperature:0.6
+   temperature:0.4
   });
 
   const generated = result[0].generated_text;
@@ -477,15 +655,15 @@ async function sendMessage(){
    content:answer
   });
 
-  setMode('');
-
   show('J.A.R.V.I.S.: ' + answer);
 
-  speak(answer);
+  await speak(answer);
 
  }catch(error){
 
-  history.pop();
+  if(history.length && history[history.length-1].role==='user'){
+   history.pop();
+  }
 
   setMode('');
 
@@ -508,6 +686,8 @@ input.addEventListener('keydown',e=>{
  if(e.key==='Enter') sendMessage();
 });
 
+/* RICONOSCIMENTO VOCALE */
+
 document.getElementById('mic').addEventListener('click',()=>{
 
  const Recognition =
@@ -520,7 +700,10 @@ document.getElementById('mic').addEventListener('click',()=>{
    'Riconoscimento vocale non disponibile';
 
   return;
+
  }
+
+ if(busy) return;
 
  if(recognition){
   try{recognition.stop()}catch(e){}
