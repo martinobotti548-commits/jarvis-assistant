@@ -1,9 +1,10 @@
- 
+
 <!DOCTYPE html>
 <html lang="it">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#020916">
 <title>J.A.R.V.I.S.</title>
 
 <style>
@@ -11,76 +12,242 @@
 
 body{
  margin:0;
- background:#020916;
+ min-height:100vh;
+ padding:25px 16px;
+ background:
+ radial-gradient(ellipse at center,#092747 0%,#020916 65%);
  color:#bceaff;
  font-family:Arial,sans-serif;
  text-align:center;
- min-height:100vh;
- padding:25px 16px;
+ overflow-x:hidden;
 }
 
 h1{
- letter-spacing:7px;
- color:#35cfff;
- text-shadow:0 0 15px #00aaff;
+ margin-bottom:5px;
+ letter-spacing:8px;
+ color:#5bdcff;
+ text-shadow:0 0 15px #00aaff,0 0 35px #0077ff;
+}
+
+.subtitle{
+ font-size:11px;
+ letter-spacing:4px;
+ color:#7eb9dc;
 }
 
 #status{
  color:#70cfff;
- margin:20px auto;
+ margin:22px auto;
+ font-size:14px;
+ min-height:20px;
 }
 
+/* REATTORE OLOGRAFICO */
+
 .reactor{
- width:190px;
- height:190px;
- border-radius:50%;
- border:4px solid #21baff;
- margin:35px auto;
- box-shadow:0 0 25px #008cff,inset 0 0 30px #008cff;
+ position:relative;
+ width:260px;
+ height:260px;
+ max-width:80vw;
+ max-height:80vw;
+ margin:30px auto;
  display:flex;
  align-items:center;
  justify-content:center;
- font-size:55px;
- color:#8ceaff;
+}
+
+.ring{
+ position:absolute;
+ border-radius:50%;
+ border-style:solid;
+}
+
+.ring1{
+ inset:0;
+ border-width:3px;
+ border-color:#27bfff transparent #27bfff transparent;
+ box-shadow:0 0 16px #008cff;
+ animation:rotate 12s linear infinite;
+}
+
+.ring2{
+ inset:13px;
+ border-width:2px;
+ border-color:transparent #58dfff transparent #58dfff;
+ animation:rotateReverse 9s linear infinite;
+}
+
+.ring3{
+ inset:29px;
+ border:2px dashed #1d91e8;
+ animation:rotate 18s linear infinite;
+}
+
+.ring4{
+ inset:44px;
+ border:1px solid #65dfff;
+ box-shadow:inset 0 0 18px #007cff;
+ animation:pulse 3s ease-in-out infinite;
+}
+
+.core{
+ width:105px;
+ height:105px;
+ border-radius:50%;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ color:#d5faff;
+ font-size:45px;
+ background:radial-gradient(circle,#b8f5ff 0%,#19baff 20%,#07538e 55%,#02172d 75%);
+ box-shadow:
+ 0 0 20px #00aaff,
+ 0 0 45px #008cff,
+ inset 0 0 20px white;
+ animation:corePulse 3s ease-in-out infinite;
+}
+
+.reactor::before,
+.reactor::after{
+ content:"";
+ position:absolute;
+ border-radius:50%;
+ border:1px solid #159ce7;
+ opacity:.5;
+}
+
+.reactor::before{
+ inset:-10px;
+}
+
+.reactor::after{
+ inset:6px;
+ border-style:dotted;
+}
+
+/* ANIMAZIONE DURANTE LA VOCE */
+
+body.speaking .ring1{
+ animation-duration:2s;
+}
+
+body.speaking .ring2{
+ animation-duration:2.5s;
+}
+
+body.speaking .ring3{
+ animation-duration:4s;
+}
+
+body.speaking .core{
+ animation:coreSpeaking .65s ease-in-out infinite alternate;
+}
+
+body.speaking .ring4{
+ animation:pulse .7s ease-in-out infinite;
+}
+
+body.listening .core{
+ animation:coreListening .8s ease-in-out infinite alternate;
+}
+
+body.listening .ring1,
+body.listening .ring3{
+ animation-duration:3s;
+}
+
+body.loading .core{
+ animation:coreSpeaking .5s ease-in-out infinite alternate;
+}
+
+@keyframes rotate{
+ to{transform:rotate(360deg)}
+}
+
+@keyframes rotateReverse{
+ to{transform:rotate(-360deg)}
+}
+
+@keyframes pulse{
+ 0%,100%{opacity:.55;transform:scale(1)}
+ 50%{opacity:1;transform:scale(1.04)}
+}
+
+@keyframes corePulse{
+ 0%,100%{transform:scale(.94);filter:brightness(.9)}
+ 50%{transform:scale(1.04);filter:brightness(1.25)}
+}
+
+@keyframes coreSpeaking{
+ from{transform:scale(.94);filter:brightness(1)}
+ to{transform:scale(1.16);filter:brightness(1.8)}
+}
+
+@keyframes coreListening{
+ from{transform:scale(.95);box-shadow:0 0 20px #00aaff}
+ to{transform:scale(1.1);box-shadow:0 0 60px #00cfff}
 }
 
 button{
- background:#063b61;
- color:#bceaff;
- border:1px solid #19baff;
+ background:linear-gradient(135deg,#075080,#031d38);
+ color:#c8f2ff;
+ border:1px solid #20baff;
  border-radius:12px;
- padding:13px 18px;
+ padding:14px 19px;
  margin:6px;
- font-size:15px;
+ font-size:14px;
+ letter-spacing:1px;
+ box-shadow:0 0 12px #006dbb55;
 }
 
-button:disabled{opacity:.5}
+button:active{
+ transform:scale(.97);
+}
+
+button:disabled{
+ opacity:.5;
+}
 
 #chat{
  max-width:600px;
- margin:20px auto;
+ margin:22px auto;
  text-align:left;
- background:#061629;
+ background:#041426dd;
  border:1px solid #12618c;
- border-radius:12px;
- padding:12px;
- min-height:100px;
+ border-radius:14px;
+ padding:15px;
+ min-height:110px;
+ max-height:260px;
+ overflow-y:auto;
  white-space:pre-wrap;
  overflow-wrap:anywhere;
+ box-shadow:0 0 20px #0077aa22;
+ line-height:1.5;
 }
 
 input{
- width:70%;
- padding:13px;
+ width:68%;
+ max-width:420px;
+ padding:14px;
  border-radius:10px;
  background:#071d30;
  color:white;
  border:1px solid #168ac0;
+ outline:none;
+}
+
+input:focus{
+ box-shadow:0 0 12px #008cff;
 }
 
 .small{
- font-size:12px;
+ font-size:11px;
  color:#75a9c5;
+ margin-top:25px;
+}
+
+@media(prefers-reduced-motion:reduce){
+ .ring,.core{animation-duration:20s!important}
 }
 </style>
 </head>
@@ -88,9 +255,15 @@ input{
 <body>
 
 <h1>J.A.R.V.I.S.</h1>
-<p>PERSONAL AI ASSISTANT</p>
+<p class="subtitle">PERSONAL AI ASSISTANT</p>
 
-<div class="reactor">✦</div>
+<div class="reactor" id="reactor">
+ <div class="ring ring1"></div>
+ <div class="ring ring2"></div>
+ <div class="ring ring3"></div>
+ <div class="ring ring4"></div>
+ <div class="core">✦</div>
+</div>
 
 <div id="status">In attesa di inizializzazione</div>
 
@@ -106,7 +279,7 @@ J.A.R.V.I.S.: Buongiorno, Signore. Sono pronto.
 <button id="mic">🎙 PARLA</button>
 
 <p class="small">
-Motore AI locale · Transformers.js · Qwen 0.5B
+MOTORE AI LOCALE · QWEN 0.5B · VOCE ITALIANA
 </p>
 
 <script type="module">
@@ -114,16 +287,28 @@ Motore AI locale · Transformers.js · Qwen 0.5B
 import { pipeline } from
 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2';
 
-const MODEL = 'onnx-community/Qwen2.5-0.5B-Instruct';
+const MODEL =
+ 'onnx-community/Qwen2.5-0.5B-Instruct';
 
 let generator = null;
 let busy = false;
 let history = [];
+let recognition = null;
 
 const status = document.getElementById('status');
 const chat = document.getElementById('chat');
 const input = document.getElementById('message');
 const loadButton = document.getElementById('load');
+
+function setMode(mode){
+ document.body.classList.remove(
+  'speaking','listening','loading'
+ );
+
+ if(mode){
+  document.body.classList.add(mode);
+ }
+}
 
 function show(text){
  chat.textContent += '\n\n' + text;
@@ -131,30 +316,58 @@ function show(text){
 }
 
 function speak(text){
- if(!('speechSynthesis' in window)) return;
+
+ if(!('speechSynthesis' in window)){
+  status.textContent = 'Risposta pronta';
+  setMode('');
+  return;
+ }
 
  speechSynthesis.cancel();
 
- const utterance = new SpeechSynthesisUtterance(text);
+ const utterance =
+  new SpeechSynthesisUtterance(text);
+
  utterance.lang = 'it-IT';
- utterance.rate = 0.88;
+ utterance.rate = 0.92;
  utterance.pitch = 0.85;
 
  const voices = speechSynthesis.getVoices();
- const italian = voices.find(v => v.lang.startsWith('it'));
 
- if(italian) utterance.voice = italian;
+ const italian = voices.find(v =>
+  v.lang.toLowerCase().startsWith('it')
+ );
+
+ if(italian){
+  utterance.voice = italian;
+ }
+
+ utterance.onstart = ()=>{
+  setMode('speaking');
+  status.textContent = 'J.A.R.V.I.S. sta parlando...';
+ };
+
+ utterance.onend = ()=>{
+  setMode('');
+  status.textContent = 'J.A.R.V.I.S. operativo';
+ };
+
+ utterance.onerror = ()=>{
+  setMode('');
+  status.textContent = 'J.A.R.V.I.S. operativo';
+ };
 
  speechSynthesis.speak(utterance);
 }
 
-loadButton.addEventListener('click', async()=>{
+loadButton.addEventListener('click',async()=>{
 
  if(generator || busy) return;
 
  busy = true;
  loadButton.disabled = true;
 
+ setMode('loading');
  status.textContent = 'Preparazione del motore AI...';
 
  try{
@@ -163,10 +376,10 @@ loadButton.addEventListener('click', async()=>{
    'text-generation',
    MODEL,
    {
-    dtype: 'q4',
-    device: 'wasm',
+    dtype:'q4',
+    device:'wasm',
 
-    progress_callback: (progress) => {
+    progress_callback:(progress)=>{
 
      if(progress.status){
       status.textContent =
@@ -183,6 +396,7 @@ loadButton.addEventListener('click', async()=>{
    }
   );
 
+  setMode('');
   status.textContent = 'Intelligenza artificiale pronta';
 
   show('J.A.R.V.I.S.: Sono operativo, Signore.');
@@ -192,9 +406,9 @@ loadButton.addEventListener('click', async()=>{
  }catch(error){
 
   generator = null;
+  setMode('');
 
   status.textContent = 'Errore durante il caricamento';
-
   show('ERRORE: ' + error.message);
 
   loadButton.disabled = false;
@@ -225,6 +439,7 @@ async function sendMessage(){
 
  busy = true;
 
+ setMode('loading');
  status.textContent = 'J.A.R.V.I.S. sta elaborando...';
 
  history.push({
@@ -239,15 +454,15 @@ async function sendMessage(){
    {
     role:'system',
     content:
-     'Sei J.A.R.V.I.S., un assistente personale elegante e intelligente. Parla sempre in italiano, chiama l’utente Signore e rispondi in modo chiaro e naturale.'
+     'Sei J.A.R.V.I.S., un assistente personale elegante e intelligente. Parla sempre in italiano, chiama l’utente Signore e rispondi in modo chiaro, naturale e conciso. Evita risposte troppo lunghe.'
    },
 
-   ...history
+   ...history.slice(-6)
 
   ];
 
   const result = await generator(messages,{
-   max_new_tokens:120,
+   max_new_tokens:60,
    temperature:0.6
   });
 
@@ -262,15 +477,17 @@ async function sendMessage(){
    content:answer
   });
 
+  setMode('');
+
   show('J.A.R.V.I.S.: ' + answer);
 
   speak(answer);
 
-  status.textContent = 'J.A.R.V.I.S. operativo';
-
  }catch(error){
 
   history.pop();
+
+  setMode('');
 
   show('Errore: ' + error.message);
 
@@ -298,25 +515,47 @@ document.getElementById('mic').addEventListener('click',()=>{
   window.webkitSpeechRecognition;
 
  if(!Recognition){
+
   status.textContent =
    'Riconoscimento vocale non disponibile';
+
   return;
  }
 
- const recognition = new Recognition();
+ if(recognition){
+  try{recognition.stop()}catch(e){}
+ }
+
+ recognition = new Recognition();
 
  recognition.lang = 'it-IT';
+ recognition.interimResults = false;
+ recognition.maxAlternatives = 1;
+
+ recognition.onstart = ()=>{
+  setMode('listening');
+  status.textContent = 'Ti ascolto, Signore...';
+ };
 
  recognition.onresult = e=>{
 
   input.value = e.results[0][0].transcript;
+
+  setMode('');
 
   sendMessage();
 
  };
 
  recognition.onerror = ()=>{
+  setMode('');
   status.textContent = 'Errore microfono';
+ };
+
+ recognition.onend = ()=>{
+  if(!busy && !speechSynthesis.speaking){
+   setMode('');
+  }
  };
 
  recognition.start();
