@@ -32,7 +32,7 @@ h1{letter-spacing:7px;font-size:30px;margin:12px 0 5px;text-shadow:0 0 18px #00b
 .jarvis{background:#082c4b;border-left:3px solid #16baff}
 .user{background:#12304a;border-left:3px solid #8ceaff;text-align:right}
 .controls{display:flex;gap:9px;margin-top:12px}
-button{flex:1;padding:14px 8px;border:1px solid #25bfff;border-radius:9px;background:#06345b;color:#e4faff;font-weight:bold;letter-spacing:1px}
+button{flex:1;padding:13px 7px;border:1px solid #25bfff;border-radius:9px;background:#06345b;color:#e4faff;font-weight:bold;letter-spacing:.5px;font-size:12px}
 button:active{background:#087db5}
 button:disabled{opacity:.5}
 #input{width:100%;margin-top:12px;padding:13px;border-radius:8px;border:1px solid #168ac0;background:#001022;color:white;font-size:15px}
@@ -64,10 +64,17 @@ a{color:#8edfff}
  <div class="controls">
   <button id="load">AVVIA INTELLIGENZA ARTIFICIALE</button>
  </div>
+ <div class="controls">
+  <button id="repeat">RIPETI</button>
+  <button id="stop">INTERROMPI VOCE</button>
+ </div>
+ <div class="controls">
+  <button id="silent">MODALITÀ SILENZIOSA: NO</button>
+ </div>
 </div>
 
 <footer>
- J.A.R.V.I.S. v8 · Meteo fornito da
+ J.A.R.V.I.S. v9 · Meteo fornito da
  <a href="https://open-meteo.com/" target="_blank">Open-Meteo</a>
 </footer>
 
@@ -80,6 +87,10 @@ let generator=null;
 let busy=false;
 let recognition=null;
 let history=[];
+let silentMode=false;
+let lastSpoken='';
+let timerId=null;
+let reminderIds=[];
 const $=id=>document.getElementById(id);
 
 function showStatus(text){$('status').textContent=text}
@@ -94,9 +105,14 @@ function addMessage(text,who='jarvis'){
 
 function speak(text){
  return new Promise(resolve=>{
-  if(!('speechSynthesis' in window)){resolve();return}
+  if(!('speechSynthesis' in window)||silentMode){resolve();return}
   speechSynthesis.cancel();
-  const utterance=new SpeechSynthesisUtterance(text);
+
+  // La pronuncia cambia solo nella voce: il nome visualizzato resta J.A.R.V.I.S.
+  const spokenText=text.replace(/J\s*\.?\s*A\s*\.?\s*R\s*\.?\s*V\s*\.?\s*I\s*\.?\s*S\s*\.?/gi,'Jarvis');
+  lastSpoken=text;
+
+  const utterance=new SpeechSynthesisUtterance(spokenText);
   utterance.lang='it-IT';
   utterance.rate=0.96;
   utterance.pitch=0.82;
@@ -178,6 +194,85 @@ async function welcomeHome(){
  }
 }
 
+// Riconosce numeri scritti in cifre o in parole
+function numberFromText(value){
+ const words={
+  'uno':1,'una':1,'un':1,'due':2,'tre':3,'quattro':4,
+  'cinque':5,'sei':6,'sette':7,'otto':8,'nove':9,
+  'dieci':10,'undici':11,'dodici':12,'tredici':13,
+  'quattordici':14,'quindici':15,'sedici':16,
+  'diciassette':17,'diciotto':18,'diciannove':19,
+  'venti':20,'trenta':30,'quaranta':40,'cinquanta':50,
+  'sessanta':60
+ };
+ const s=value.trim().toLowerCase();
+ if(/^\d+$/.test(s))return Number(s);
+ return words[s]??null;
+}
+
+function durationFromText(text){
+ const match=text.match(/(?:tra|di|per)\s+(\d+|uno|una|un|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|quindici|venti|trenta|quaranta|cinquanta|sessanta)\s+(secondi|secondo|minuti|minuto|ore|ora)/i);
+ if(!match)return null;
+ const n=numberFromText(match[1]);
+ if(!n||n<1)return null;
+ const unit=match[2].toLowerCase();
+ const multiplier=unit.startsWith('ora')||unit.startsWith('ore')?3600000:
+  unit.startsWith('second')?1000:60000;
+ return n*multiplier;
+}
+
+function startTimer(duration){
+ if(timerId)clearTimeout(timerId);
+ timerId=setTimeout(async()=>{
+  timerId=null;
+  await reply('Signore, il timer è terminato.');
+ },duration);
+ const minutes=Math.round(duration/60000);
+ reply(minutes>0?
+  `Certamente, Signore. Timer impostato per ${minutes} ${minutes===1?'minuto':'minuti'}.`:
+  'Certamente, Signore. Timer impostato.');
+}
+
+function addReminder(text,duration){
+ const id=setTimeout(async()=>{
+  reminderIds=reminderIds.filter(x=>x!==id);
+  await reply('Mi permetta di ricordarle: '+text+'.');
+ },duration);
+ reminderIds.push(id);
+ const minutes=Math.round(duration/60000);
+ reply(`Certamente, Signore. Le ricorderò di ${text} tra ${minutes} ${minutes===1?'minuto':'minuti'}.`);
+}
+
+function calculatorAnswer(raw){
+ let expression=raw.toLowerCase()
+  .replace(/quanto fa|calcola|calcolami|jarvis|per favore/g,'')
+  .replace(/più/g,'+')
+  .replace(/meno/g,'-')
+  .replace(/per/g,'*')
+  .replace(/moltiplicato per/g,'*')
+  .replace(/diviso per|diviso/g,'/')
+  .replace(/x/g,'*')
+  .replace(/,/g,'.')
+  .replace(/[?=]/g,'')
+  .trim();
+
+ if(!expression||!/[+\-*/]/.test(expression))return null;
+ if(!/^[\d\s.+\-*/()]+$/.test(expression))return null;
+ try{
+  const result=Function('"use strict";return ('+expression+')')();
+  if(typeof result!=='number'||!Number.isFinite(result))return 'L’operazione non è valida, Signore.';
+  return `Il risultato è ${Number(result.toFixed(8))}, Signore.`;
+ }catch(e){return 'Non riesco a eseguire questo calcolo, Signore.'}
+}
+
+async function dailyBriefing(){
+ await reply('Certamente, Signore. Ecco il suo briefing.');
+ const now=new Date();
+ await reply('Oggi è '+now.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+'. Sono le '+now.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+'.');
+ try{await reply(await getWeather())}
+ catch(e){await reply('Non sono riuscito a recuperare le previsioni meteo.')}
+}
+
 function quickAnswer(raw){
  const t=normalize(raw);
 
@@ -186,9 +281,76 @@ function quickAnswer(raw){
   welcomeHome();return true;
  }
 
+ // Timer
+ if(t.includes('timer')){
+  if(t.includes('annulla')||t.includes('ferma')||t.includes('cancella')){
+   if(timerId){clearTimeout(timerId);timerId=null;reply('Timer annullato, Signore.')}
+   else reply('Non risulta alcun timer attivo, Signore.');
+   return true;
+  }
+  const duration=durationFromText(t);
+  if(duration){startTimer(duration);return true;}
+  reply('Certamente, Signore. Mi indichi la durata del timer, ad esempio cinque minuti.');
+  return true;
+ }
+
+ // Promemoria
+ if(t.includes('ricordami')||t.includes('promemoria')){
+  const duration=durationFromText(t);
+  if(!duration){
+   reply('Certamente, Signore. Mi dica cosa devo ricordarle e quando, ad esempio tra dieci minuti.');
+   return true;
+  }
+  let task=t.replace(/ricordami di|ricordami|promemoria|tra\s+.+$/g,'').trim();
+  if(!task)task='l’attività richiesta';
+  addReminder(task,duration);
+  return true;
+ }
+
+ // Briefing
+ if(t.includes('briefing')||t.includes('riepilogo del giorno')||t.includes('riepilogo giornaliero')){
+  dailyBriefing();return true;
+ }
+
+ // Modalità silenziosa
+ if(t.includes('modalita silenziosa')||t.includes('stai zitto')||t.includes('non parlare')){
+  silentMode=true;
+  $('silent').textContent='MODALITÀ SILENZIOSA: SÌ';
+  reply('Modalità silenziosa attivata, Signore.',false);
+  return true;
+ }
+ if(t.includes('disattiva silenzio')||t.includes('torna a parlare')||t.includes('riattiva la voce')){
+  silentMode=false;
+  $('silent').textContent='MODALITÀ SILENZIOSA: NO';
+  reply('Modalità vocale riattivata, Signore.');
+  return true;
+ }
+
+ // Ripetizione e interruzione
+ if(t==='ripeti'||t.includes('ripeti ultima risposta')){
+  if(lastSpoken)reply(lastSpoken);
+  else reply('Non ho ancora una risposta da ripetere, Signore.');
+  return true;
+ }
+ if(t.includes('interrompi')||t.includes('ferma la voce')||t.includes('smetti di parlare')){
+  speechSynthesis.cancel();
+  $('reactor').classList.remove('speaking');
+  showStatus('Voce interrotta, Signore');
+  return true;
+ }
+
+ // Calcoli rapidi
+ if(t.startsWith('quanto fa')||t.startsWith('calcola')||t.startsWith('calcolami')||
+    /^\d+\s*[+\-*/x]\s*\d+/.test(t)){
+  const result=calculatorAnswer(t);
+  if(result){reply(result);return true;}
+ }
+
  // Saluti
  if(/^(ciao|salve|buongiorno|buonasera|buon pomeriggio|hey jarvis|ehi jarvis)$/.test(t)){
-  reply('Buongiorno, Signore. È un piacere sentirla. Come posso esserle utile?');return true;
+  const hour=new Date().getHours();
+  const greeting=hour<12?'Buongiorno':hour<18?'Buon pomeriggio':'Buonasera';
+  reply(greeting+', Signore. È un piacere sentirla. Come posso esserle utile?');return true;
  }
  if(t.includes('buonanotte')){
   reply('Buonanotte, Signore. Le auguro un riposo sereno.');return true;
@@ -211,10 +373,13 @@ function quickAnswer(raw){
   reply('Sono stato configurato per lei, Signore, come assistente personale sul suo dispositivo.');return true;
  }
  if(t.includes('cosa sai fare')||t.includes('cosa puoi fare')||t.includes('aiutarmi')){
-  reply('Posso conversare con lei, rispondere a domande, comunicarle data e ora, consultare il meteo e assisterla nelle funzioni che aggiungeremo.');return true;
+  reply('Posso conversare con lei, rispondere a domande, comunicarle data e ora, consultare il meteo, impostare timer e promemoria e svolgere calcoli.');return true;
  }
  if(t.includes('sei online')||t.includes('sei connesso')){
-  reply('Le mie funzioni locali sono disponibili. Per alcune informazioni, come il meteo, utilizzo la connessione Internet.');return true;
+  reply('Le mie funzioni locali sono disponibili. Per alcune informazioni, come il meteo e le risposte del modello, utilizzo la connessione Internet.');return true;
+ }
+ if(t.includes('sistemi')||t.includes('rapporto sullo stato')){
+  reply('Tutti i sistemi principali risultano pronti, Signore. Interfaccia e funzioni locali sono operative.');return true;
  }
 
  // Ora e data
@@ -251,7 +416,7 @@ function quickAnswer(raw){
   reply('La ringrazio, Signore. Procedo immediatamente.');return true;
  }
  if(t.includes('aiuto')||t==='comandi'){
-  reply('Può chiedermi l’ora, la data, il meteo, oppure dirmi sono a casa. Può anche farmi domande e conversare con me.');return true;
+  reply('Può chiedermi l’ora, la data, il meteo o un briefing. Può impostare timer e promemoria, chiedermi calcoli oppure farmi domande e conversare con me.');return true;
  }
 
  return false;
@@ -285,7 +450,6 @@ async function askAI(text){
   if(typeof output!=='string')output='';
   output=output.trim();
   if(!output)output='Mi dispiace, Signore. Non sono riuscito a formulare una risposta.';
-  // Evita risposte eccessivamente lunghe
   output=output.replace(/^(J\.A\.R\.V\.I\.S\.|Jarvis:)\s*/i,'').trim();
   history.push({role:'assistant',content:output});
   history=history.slice(-6);
@@ -313,6 +477,29 @@ $('input').addEventListener('keydown',e=>{
  if(e.key==='Enter')sendMessage();
 });
 
+$('repeat').addEventListener('click',()=>{
+ if(lastSpoken) speak(lastSpoken);
+ else reply('Non ho ancora una risposta da ripetere, Signore.');
+});
+
+$('stop').addEventListener('click',()=>{
+ if('speechSynthesis' in window)speechSynthesis.cancel();
+ $('reactor').classList.remove('speaking');
+ showStatus('Voce interrotta, Signore');
+});
+
+$('silent').addEventListener('click',()=>{
+ silentMode=!silentMode;
+ $('silent').textContent='MODALITÀ SILENZIOSA: '+(silentMode?'SÌ':'NO');
+ if(silentMode){
+  speechSynthesis.cancel();
+  $('reactor').classList.remove('speaking');
+  reply('Modalità silenziosa attivata, Signore.',false);
+ }else{
+  reply('Modalità vocale riattivata, Signore.');
+ }
+});
+
 $('load').addEventListener('click',async()=>{
  if(generator)return;
  $('load').disabled=true;
@@ -323,61 +510,4 @@ $('load').addEventListener('click',async()=>{
    device:'wasm',
    progress_callback:(p)=>{
     if(p.status==='progress'&&p.progress!=null){
-     showStatus('Caricamento Qwen: '+Math.round(p.progress)+'%');
-    }
-   }
-  });
-  $('load').textContent='INTELLIGENZA ARTIFICIALE PRONTA';
-  showStatus('Motore pronto. Ottimizzazione iniziale...');
-  // Piccolo riscaldamento del modello
-  try{
-   await generator([{role:'user',content:'Rispondi solo OK.'}],{
-    max_new_tokens:3,do_sample:false
-   });
-  }catch(e){}
-  showStatus('Sono operativo, Signore.');
-  await reply('Sistemi operativi. Sono pronto ad assisterla, Signore.');
- }catch(e){
-  console.error(e);
-  showStatus('Errore durante il caricamento del modello');
-  $('load').disabled=false;
-  await reply('Non sono riuscito a caricare il motore Qwen. Verifichi la connessione Internet e riprovi.');
- }
-});
-
-$('talk').addEventListener('click',()=>{
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){
-  reply('Il riconoscimento vocale non è disponibile in questo browser, Signore.');
-  return;
- }
- if(recognition){recognition.stop();recognition=null;}
- recognition=new SR();
- recognition.lang='it-IT';
- recognition.continuous=false;
- recognition.interimResults=false;
- recognition.onstart=()=>{
-  $('reactor').classList.add('listening');
-  showStatus('La ascolto, Signore...');
-  $('talk').textContent='IN ASCOLTO...';
- };
- recognition.onresult=e=>{
-  $('input').value=e.results[0][0].transcript;
-  sendMessage();
- };
- recognition.onerror=e=>{
-  showStatus('Problema con il microfono: '+e.error);
- };
- recognition.onend=()=>{
-  $('reactor').classList.remove('listening');
-  $('talk').textContent='🎙 PARLA';
-  recognition=null;
- };
- recognition.start();
-});
-
-// Saluto iniziale senza avviare automaticamente la voce
-showStatus('In attesa, Signore');
-</script>
-</body>
-</html>
+     showStatus('Caricamento Qwen: '+Math.round(p.progr
