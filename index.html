@@ -1,513 +1,641 @@
+
 <!DOCTYPE html>
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#020b1b">
 <title>J.A.R.V.I.S.</title>
 <style>
+:root{
+ --cyan:#54dfff;
+ --blue:#168bff;
+ --bg:#020817;
+ --panel:rgba(5,25,48,.82);
+ --muted:#8bb8d6;
+}
 *{box-sizing:border-box}
 body{
- margin:0;min-height:100vh;background:radial-gradient(ellipse at center,#09264a 0%,#020b1b 55%,#00040c 100%);
- color:#d9f6ff;font-family:Arial,sans-serif;display:flex;flex-direction:column;
- align-items:center;padding:25px 16px;overflow-x:hidden
+ margin:0;
+ min-height:100vh;
+ background:radial-gradient(ellipse at 50% 35%,#092b50 0,#04152b 38%,#010611 78%);
+ color:#eafaff;
+ font-family:Arial,Helvetica,sans-serif;
+ display:flex;
+ justify-content:center;
+ padding:18px 14px 30px;
 }
-h1{letter-spacing:7px;font-size:30px;margin:12px 0 5px;text-shadow:0 0 18px #00bfff}
-.sub{font-size:11px;letter-spacing:3px;color:#72cfff}
-#status{margin:24px 0 10px;color:#7fdcff;font-size:13px;text-align:center;min-height:20px}
-.reactor{width:260px;height:260px;position:relative;margin:15px auto 22px;display:grid;place-items:center}
-.ring{position:absolute;border:2px solid #16baff;border-radius:50%;box-shadow:0 0 15px #008cff,inset 0 0 15px #008cff}
-.r1{width:250px;height:250px;border-left-color:transparent;animation:spin 12s linear infinite}
-.r2{width:215px;height:215px;border-right-color:transparent;animation:reverse 9s linear infinite}
-.r3{width:175px;height:175px;border-style:dashed;animation:spin 18s linear infinite}
-.core{width:112px;height:112px;border-radius:50%;background:radial-gradient(circle,#d8ffff 0%,#35caff 18%,#0876c7 48%,#031b3d 75%);box-shadow:0 0 25px #00aaff,0 0 65px #007bff;animation:pulse 3s ease-in-out infinite}
-.listening .core{box-shadow:0 0 35px #fff,0 0 90px #00cfff}
-.speaking .core{animation:pulse .65s ease-in-out infinite}
+main{
+ width:min(720px,100%);
+ text-align:center;
+}
+header{padding:10px 0 4px}
+h1{
+ font-size:clamp(28px,7vw,42px);
+ letter-spacing:.22em;
+ margin:8px 0;
+ color:#d9f8ff;
+ text-shadow:0 0 18px #25baff;
+}
+.sub{
+ font-size:11px;
+ letter-spacing:.3em;
+ color:#69caff;
+}
+#reactor{
+ width:min(62vw,250px);
+ height:min(62vw,250px);
+ margin:26px auto 20px;
+ border-radius:50%;
+ position:relative;
+ display:grid;
+ place-items:center;
+ border:2px solid #5bdcff;
+ box-shadow:0 0 20px #159bff,inset 0 0 30px #0876c9;
+ background:radial-gradient(circle,#b8faff 0 5%,#38c8ff 12%,#07508b 35%,#03172d 67%);
+ transition:.25s;
+}
+#reactor:before,#reactor:after{
+ content:"";
+ position:absolute;
+ border-radius:50%;
+ inset:-13px;
+ border:1px dashed #45cfff;
+ animation:spin 18s linear infinite;
+}
+#reactor:after{
+ inset:-25px;
+ border:1px solid #1d82bd;
+ animation-direction:reverse;
+ animation-duration:28s;
+}
+#reactor.listening{
+ box-shadow:0 0 45px #48eaff,inset 0 0 45px #18caff;
+ transform:scale(1.035);
+}
+#core{
+ font-size:27px;
+ font-weight:bold;
+ letter-spacing:.13em;
+ color:#efffff;
+ text-shadow:0 0 14px white;
+}
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes reverse{to{transform:rotate(-360deg)}}
-@keyframes pulse{50%{transform:scale(1.09);filter:brightness(1.35)}}
-.panel{width:100%;max-width:520px;border:1px solid #167db5;background:#03152bcc;border-radius:15px;padding:15px;box-shadow:0 0 22px #006db544}
-#conversation{height:190px;overflow-y:auto;font-size:14px;line-height:1.5}
-.msg{margin:8px 0;padding:9px 11px;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere}
-.jarvis{background:#082c4b;border-left:3px solid #16baff}
-.user{background:#12304a;border-left:3px solid #8ceaff;text-align:right}
-.controls{display:flex;gap:9px;margin-top:12px}
-button{flex:1;padding:13px 7px;border:1px solid #25bfff;border-radius:9px;background:#06345b;color:#e4faff;font-weight:bold;letter-spacing:.5px;font-size:12px}
-button:active{background:#087db5}
-button:disabled{opacity:.5}
-#input{width:100%;margin-top:12px;padding:13px;border-radius:8px;border:1px solid #168ac0;background:#001022;color:white;font-size:15px}
-footer{font-size:10px;color:#6b9db9;margin-top:18px;text-align:center}
-a{color:#8edfff}
+.status{
+ color:#7edcff;
+ font-size:12px;
+ letter-spacing:.12em;
+ min-height:18px;
+ margin:12px;
+}
+.panel{
+ background:var(--panel);
+ border:1px solid #15517a;
+ border-radius:14px;
+ padding:15px;
+ margin:12px 0;
+ box-shadow:0 0 18px #001c35;
+}
+button{
+ border:1px solid #36baff;
+ background:linear-gradient(180deg,#0c4772,#06213d);
+ color:#e8faff;
+ padding:13px 15px;
+ border-radius:9px;
+ font-weight:bold;
+ letter-spacing:.06em;
+ cursor:pointer;
+ margin:5px;
+ min-height:44px;
+}
+button:active{transform:scale(.98)}
+button.primary{
+ background:linear-gradient(180deg,#087eb4,#06416d);
+ box-shadow:0 0 14px #087fc0;
+}
+button:disabled{opacity:.55}
+input{
+ width:100%;
+ padding:14px;
+ border-radius:9px;
+ border:1px solid #28658a;
+ background:#010d1b;
+ color:white;
+ font-size:16px;
+ outline:none;
+}
+.controls{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:7px;
+}
+.controls button{width:100%;margin:0}
+#answer{
+ white-space:pre-wrap;
+ text-align:left;
+ line-height:1.55;
+ color:#e3f7ff;
+ min-height:35px;
+}
+.small{
+ font-size:11px;
+ color:var(--muted);
+ line-height:1.5;
+}
+.row{display:flex;gap:8px}
+.row input{flex:1;min-width:0}
+#clock{
+ font-size:13px;
+ color:#9bdcff;
+ letter-spacing:.12em;
+}
+footer{
+ margin-top:20px;
+ color:#527f9d;
+ font-size:10px;
+ letter-spacing:.12em;
+}
+@media(max-width:420px){
+ .controls{grid-template-columns:1fr 1fr}
+ button{font-size:11px;padding:12px 8px}
+}
 </style>
 </head>
 <body>
+<main>
+<header>
 <h1>J.A.R.V.I.S.</h1>
-<div class="sub">PERSONAL ARTIFICIAL INTELLIGENCE</div>
-<div id="status">In attesa, Signore</div>
-
-<div class="reactor" id="reactor">
- <div class="ring r1"></div>
- <div class="ring r2"></div>
- <div class="ring r3"></div>
- <div class="core"></div>
+<div class="sub">JUST A RATHER VERY INTELLIGENT SYSTEM</div>
+</header>
+<div id="clock">SISTEMA IN STANDBY</div>
+<div id="reactor">
+ <div id="core">J.A.R.V.I.S.</div>
 </div>
+<div class="status" id="status">In attesa di istruzioni, Signore.</div>
 
-<div class="panel">
- <div id="conversation">
-  <div class="msg jarvis">Buongiorno, Signore. Sono J.A.R.V.I.S. Come posso assisterla?</div>
+<section class="panel">
+ <div class="row">
+  <input id="command" type="text" placeholder="Scriva un comando, Signore…" autocomplete="off">
+  <button class="primary" id="send">INVIA</button>
  </div>
- <input id="input" placeholder="Scriva un messaggio..." autocomplete="off">
- <div class="controls">
-  <button id="send">INVIA</button>
+ <div class="controls" style="margin-top:10px">
   <button id="talk">🎙 PARLA</button>
- </div>
- <div class="controls">
+  <button id="stopVoice">■ INTERROMPI VOCE</button>
   <button id="load">AVVIA INTELLIGENZA ARTIFICIALE</button>
- </div>
- <div class="controls">
-  <button id="repeat">RIPETI</button>
-  <button id="stop">INTERROMPI VOCE</button>
- </div>
- <div class="controls">
+  <button id="weather">☀ METEO</button>
+  <button id="briefing">BRIEFING</button>
   <button id="silent">MODALITÀ SILENZIOSA: NO</button>
  </div>
-</div>
+ <p class="small">
+  L'IA locale scarica il modello al primo avvio: serve una connessione internet e spazio libero.
+  L'utilizzo del modello non richiede una chiave API né un abbonamento.
+ </p>
+</section>
+<section class="panel">
+ <div class="small" style="text-align:left;margin-bottom:8px">
+  RISPOSTA DI J.A.R.V.I.S.
+ </div>
+ <div id="answer">
+  Tutti i sistemi principali sono pronti. Come posso assisterla, Signore?
+ </div>
+</section>
 
-<footer>
- J.A.R.V.I.S. v9 · Meteo fornito da
- <a href="https://open-meteo.com/" target="_blank">Open-Meteo</a>
-</footer>
+<footer>J.A.R.V.I.S. • SISTEMA PERSONALE • VERSIONE 10</footer>
+</main>
 
-<script type="module">
-import { pipeline } from
- 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2';
+<script>
+'use strict';
 
-const MODEL='onnx-community/Qwen2.5-0.5B-Instruct';
-let generator=null;
-let busy=false;
-let recognition=null;
-let history=[];
-let silentMode=false;
-let lastSpoken='';
-let timerId=null;
-let reminderIds=[];
 const $=id=>document.getElementById(id);
 
-function showStatus(text){$('status').textContent=text}
+let generator=null;
+let loading=false;
+let recognition=null;
+let silent=false;
+let reminderTimer=null;
+let timerHandle=null;
 
-function addMessage(text,who='jarvis'){
- const el=document.createElement('div');
- el.className='msg '+who;
- el.textContent=text;
- $('conversation').appendChild(el);
- $('conversation').scrollTop=$('conversation').scrollHeight;
+const MODEL='onnx-community/Qwen2.5-0.5B-Instruct';
+
+function showStatus(message){
+ $('status').textContent=message;
 }
 
-function speak(text){
- return new Promise(resolve=>{
-  if(!('speechSynthesis' in window)||silentMode){resolve();return}
-  speechSynthesis.cancel();
+function speak(message){
+ if(silent||!('speechSynthesis' in window))return;
 
-  // La pronuncia cambia solo nella voce: il nome visualizzato resta J.A.R.V.I.S.
-  const spokenText=text.replace(/J\s*\.?\s*A\s*\.?\s*R\s*\.?\s*V\s*\.?\s*I\s*\.?\s*S\s*\.?/gi,'Jarvis');
-  lastSpoken=text;
+ window.speechSynthesis.cancel();
 
-  const utterance=new SpeechSynthesisUtterance(spokenText);
-  utterance.lang='it-IT';
-  utterance.rate=0.96;
-  utterance.pitch=0.82;
-  utterance.onstart=()=> $('reactor').classList.add('speaking');
-  utterance.onend=()=>{$('reactor').classList.remove('speaking');resolve()};
-  utterance.onerror=()=>{$('reactor').classList.remove('speaking');resolve()};
-  speechSynthesis.speak(utterance);
- });
+ const utterance=new SpeechSynthesisUtterance(
+  String(message).replace(/J\.A\.R\.V\.I\.S\./gi,'Jarvis')
+ );
+
+ utterance.lang='it-IT';
+ utterance.rate=.91;
+ utterance.pitch=.78;
+
+ const voices=window.speechSynthesis.getVoices();
+ const italian=voices.find(v=>
+  v.lang&&v.lang.toLowerCase().startsWith('it')
+ );
+
+ if(italian)utterance.voice=italian;
+
+ window.speechSynthesis.speak(utterance);
 }
 
-async function reply(text,voice=true){
- addMessage(text,'jarvis');
- showStatus('J.A.R.V.I.S. operativo');
- if(voice) await speak(text);
+function reply(message,voice=true){
+ $('answer').textContent=message;
+ showStatus('Operativo, Signore.');
+
+ if(voice)speak(message);
 }
 
-function normalize(text){
- return text.toLowerCase().normalize('NFD')
- .replace(/[\u0300-\u036f]/g,'')
- .replace(/[’']/g,' ')
- .replace(/[.,!?;:]/g,' ')
- .replace(/\s+/g,' ').trim();
+function greet(){
+ const h=new Date().getHours();
+
+ return h<12
+  ?'Buongiorno, Signore.'
+  :h<18
+   ?'Buon pomeriggio, Signore.'
+   :'Buonasera, Signore.';
 }
 
-function weatherDescription(code){
- if(code===0)return 'sereno';
- if(code===1)return 'prevalentemente sereno';
- if(code===2)return 'parzialmente nuvoloso';
- if(code===3)return 'nuvoloso';
- if([45,48].includes(code))return 'nebbia';
- if([51,53,55,56,57].includes(code))return 'pioviggine';
- if([61,63,65,66,67,80,81,82].includes(code))return 'pioggia';
- if([71,73,75,77,85,86].includes(code))return 'neve';
- if([95,96,99].includes(code))return 'temporale';
- return 'condizioni variabili';
-}
-
-function getPosition(){
- return new Promise((resolve,reject)=>{
-  if(!navigator.geolocation){reject(new Error('Posizione non supportata'));return}
-  navigator.geolocation.getCurrentPosition(
-   p=>resolve(p.coords),
-   e=>reject(e),
-   {enableHighAccuracy:false,timeout:15000,maximumAge:900000}
-  );
- });
-}
-
-async function getWeather(){
- showStatus('Sto consultando le previsioni meteo...');
- const pos=await getPosition();
- const url=new URL('https://api.open-meteo.com/v1/forecast');
- url.search=new URLSearchParams({
-  latitude:pos.latitude,
-  longitude:pos.longitude,
-  current:'temperature_2m,apparent_temperature,weather_code,wind_speed_10m',
-  daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
-  forecast_days:'1',
-  timezone:'auto'
- });
- const response=await fetch(url);
- if(!response.ok)throw new Error('Servizio meteo non disponibile');
- const data=await response.json();
- const c=data.current,d=data.daily;
- const desc=weatherDescription(d.weather_code[0]);
- const rain=d.precipitation_probability_max?.[0];
- return `Oggi le previsioni indicano ${desc}. La temperatura attuale è di ${Math.round(c.temperature_2m)} gradi, percepita ${Math.round(c.apparent_temperature)} gradi. La massima prevista è ${Math.round(d.temperature_2m_max[0])} gradi e la minima ${Math.round(d.temperature_2m_min[0])} gradi.${rain!=null?' Probabilità massima di precipitazioni: '+rain+' per cento.':''} Vento a ${Math.round(c.wind_speed_10m)} chilometri orari.`;
-}
-
-async function welcomeHome(){
- await reply('Bentornato, Signore.');
- try{
-  const report=await getWeather();
-  await reply(report);
- }catch(e){
-  let msg='Non riesco a recuperare il meteo in questo momento.';
-  if(e.code===1)msg='Per comunicarle il meteo, Signore, deve autorizzare l’accesso alla posizione nelle impostazioni di Chrome.';
-  await reply(msg);
- }
-}
-
-// Riconosce numeri scritti in cifre o in parole
-function numberFromText(value){
- const words={
-  'uno':1,'una':1,'un':1,'due':2,'tre':3,'quattro':4,
-  'cinque':5,'sei':6,'sette':7,'otto':8,'nove':9,
-  'dieci':10,'undici':11,'dodici':12,'tredici':13,
-  'quattordici':14,'quindici':15,'sedici':16,
-  'diciassette':17,'diciotto':18,'diciannove':19,
-  'venti':20,'trenta':30,'quaranta':40,'cinquanta':50,
-  'sessanta':60
- };
- const s=value.trim().toLowerCase();
- if(/^\d+$/.test(s))return Number(s);
- return words[s]??null;
-}
-
-function durationFromText(text){
- const match=text.match(/(?:tra|di|per)\s+(\d+|uno|una|un|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|quindici|venti|trenta|quaranta|cinquanta|sessanta)\s+(secondi|secondo|minuti|minuto|ore|ora)/i);
- if(!match)return null;
- const n=numberFromText(match[1]);
- if(!n||n<1)return null;
- const unit=match[2].toLowerCase();
- const multiplier=unit.startsWith('ora')||unit.startsWith('ore')?3600000:
-  unit.startsWith('second')?1000:60000;
- return n*multiplier;
-}
-
-function startTimer(duration){
- if(timerId)clearTimeout(timerId);
- timerId=setTimeout(async()=>{
-  timerId=null;
-  await reply('Signore, il timer è terminato.');
- },duration);
- const minutes=Math.round(duration/60000);
- reply(minutes>0?
-  `Certamente, Signore. Timer impostato per ${minutes} ${minutes===1?'minuto':'minuti'}.`:
-  'Certamente, Signore. Timer impostato.');
-}
-
-function addReminder(text,duration){
- const id=setTimeout(async()=>{
-  reminderIds=reminderIds.filter(x=>x!==id);
-  await reply('Mi permetta di ricordarle: '+text+'.');
- },duration);
- reminderIds.push(id);
- const minutes=Math.round(duration/60000);
- reply(`Certamente, Signore. Le ricorderò di ${text} tra ${minutes} ${minutes===1?'minuto':'minuti'}.`);
-}
-
-function calculatorAnswer(raw){
- let expression=raw.toLowerCase()
-  .replace(/quanto fa|calcola|calcolami|jarvis|per favore/g,'')
-  .replace(/più/g,'+')
-  .replace(/meno/g,'-')
-  .replace(/per/g,'*')
-  .replace(/moltiplicato per/g,'*')
-  .replace(/diviso per|diviso/g,'/')
-  .replace(/x/g,'*')
-  .replace(/,/g,'.')
-  .replace(/[?=]/g,'')
-  .trim();
-
- if(!expression||!/[+\-*/]/.test(expression))return null;
- if(!/^[\d\s.+\-*/()]+$/.test(expression))return null;
- try{
-  const result=Function('"use strict";return ('+expression+')')();
-  if(typeof result!=='number'||!Number.isFinite(result))return 'L’operazione non è valida, Signore.';
-  return `Il risultato è ${Number(result.toFixed(8))}, Signore.`;
- }catch(e){return 'Non riesco a eseguire questo calcolo, Signore.'}
-}
-
-async function dailyBriefing(){
- await reply('Certamente, Signore. Ecco il suo briefing.');
+function updateClock(){
  const now=new Date();
- await reply('Oggi è '+now.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+'. Sono le '+now.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+'.');
- try{await reply(await getWeather())}
- catch(e){await reply('Non sono riuscito a recuperare le previsioni meteo.')}
+
+ $('clock').textContent=
+  now.toLocaleDateString('it-IT',{
+   weekday:'long',
+   day:'2-digit',
+   month:'long'
+  })+' • '+now.toLocaleTimeString('it-IT');
 }
 
-function quickAnswer(raw){
- const t=normalize(raw);
+setInterval(updateClock,1000);
+updateClock();
 
- // Rientro a casa e meteo
- if(/\bsono a casa\b/.test(t)||t.includes('sono tornato a casa')){
-  welcomeHome();return true;
+function startTimer(seconds){
+ clearTimeout(timerHandle);
+
+ timerHandle=setTimeout(()=>{
+  reply('Il timer è terminato, Signore.');
+ },seconds*1000);
+
+ reply('Timer impostato per '+seconds+' secondi, Signore.');
+}
+
+function parseDuration(text){
+ const m=text.match(/(\d+)\s*(secondi?|minuti?|ore?)/i);
+
+ if(!m)return null;
+
+ const n=Number(m[1]);
+ const unit=m[2].toLowerCase();
+
+ return n*(
+  unit.startsWith('ora')?3600:
+  unit.startsWith('min')?60:1
+ );
+}
+ 
+async function getWeather(){
+ if(!navigator.geolocation){
+  reply('La geolocalizzazione non è disponibile su questo dispositivo.');
+  return;
  }
 
- // Timer
- if(t.includes('timer')){
-  if(t.includes('annulla')||t.includes('ferma')||t.includes('cancella')){
-   if(timerId){clearTimeout(timerId);timerId=null;reply('Timer annullato, Signore.')}
-   else reply('Non risulta alcun timer attivo, Signore.');
-   return true;
+ showStatus('Rilevamento della posizione…');
+
+ navigator.geolocation.getCurrentPosition(async pos=>{
+  try{
+   const {latitude,longitude}=pos.coords;
+
+   const url=`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto`;
+
+   const r=await fetch(url);
+
+   if(!r.ok)throw new Error('meteo non disponibile');
+
+   const d=await r.json();
+   const c=d.current;
+   const day=d.daily;
+
+   const descriptions={
+    0:'cielo sereno',
+    1:'prevalentemente sereno',
+    2:'parzialmente nuvoloso',
+    3:'nuvoloso',
+    45:'nebbia',
+    48:'nebbia con brina',
+    51:'pioviggine',
+    53:'pioviggine moderata',
+    55:'pioviggine intensa',
+    61:'pioggia debole',
+    63:'pioggia moderata',
+    65:'pioggia intensa',
+    71:'neve debole',
+    73:'neve moderata',
+    75:'neve intensa',
+    80:'rovesci',
+    81:'rovesci moderati',
+    82:'rovesci intensi',
+    95:'temporale'
+   };
+
+   const desc=descriptions[c.weather_code]||'condizioni variabili';
+
+   reply(
+    `Ecco il meteo attuale, Signore: ${desc}, ${Math.round(c.temperature_2m)} gradi, temperatura percepita ${Math.round(c.apparent_temperature)} gradi. Umidità ${c.relative_humidity_2m} per cento, vento ${Math.round(c.wind_speed_10m)} chilometri orari. Oggi massima ${Math.round(day.temperature_2m_max[0])} e minima ${Math.round(day.temperature_2m_min[0])} gradi.`
+   );
+
+  }catch(e){
+   reply('Non riesco a recuperare il meteo in questo momento, Signore. Controlli la connessione.');
   }
-  const duration=durationFromText(t);
-  if(duration){startTimer(duration);return true;}
-  reply('Certamente, Signore. Mi indichi la durata del timer, ad esempio cinque minuti.');
+
+ },()=>{
+  reply('Non ho ottenuto il permesso di accesso alla posizione. Può abilitarlo nelle impostazioni del browser.');
+ });
+}
+
+function localCommand(raw){
+ const t=raw.toLowerCase().trim();
+
+ if(!t)return true;
+
+ if(/^(ciao|salve|buongiorno|buonasera)\b/.test(t)){
+  reply(greet()+' Sono a sua disposizione.');
   return true;
  }
 
- // Promemoria
+ if(t.includes('che ore')||t.includes('orario')){
+  reply('Sono le '+new Date().toLocaleTimeString('it-IT')+', Signore.');
+  return true;
+ }
+
+ if(t.includes('che giorno')||t.includes('data di oggi')){
+  reply('Oggi è '+new Date().toLocaleDateString('it-IT',{
+   weekday:'long',
+   day:'numeric',
+   month:'long',
+   year:'numeric'
+  })+', Signore.');
+  return true;
+ }
+
+ if(t.includes('meteo')||t.includes('tempo')){
+  getWeather();
+  return true;
+ }
+
+ if(t.includes('briefing')||t.includes('riepilogo')){
+  reply(
+   greet()+' Ecco il briefing: oggi è '+
+   new Date().toLocaleDateString('it-IT',{
+    weekday:'long',
+    day:'numeric',
+    month:'long'
+   })+'. Posso consultare il meteo, impostare un timer o assisterla con una richiesta.'
+  );
+  return true;
+ }
+
+ if(t.includes('timer')||t.includes('conto alla rovescia')){
+  const sec=parseDuration(t);
+
+  if(sec){
+   startTimer(sec);
+   return true;
+  }
+
+  reply('Mi indichi la durata, ad esempio: imposta un timer di 5 minuti.');
+  return true;
+ }
+
+ if(t.includes('annulla timer')||t.includes('ferma timer')){
+  clearTimeout(timerHandle);
+  reply('Timer annullato, Signore.');
+  return true;
+ }
+
  if(t.includes('ricordami')||t.includes('promemoria')){
-  const duration=durationFromText(t);
-  if(!duration){
-   reply('Certamente, Signore. Mi dica cosa devo ricordarle e quando, ad esempio tra dieci minuti.');
+  const msg=raw.replace(/ricordami|promemoria/ig,'').trim();
+
+  if(!msg){
+   reply('Che cosa desidera che le ricordi, Signore?');
    return true;
   }
-  let task=t.replace(/ricordami di|ricordami|promemoria|tra\s+.+$/g,'').trim();
-  if(!task)task='l’attività richiesta';
-  addReminder(task,duration);
+
+  clearTimeout(reminderTimer);
+
+  reminderTimer=setTimeout(()=>{
+   reply('Promemoria, Signore: '+msg);
+  },60000);
+
+  reply('Promemoria impostato tra un minuto: '+msg);
   return true;
  }
 
- // Briefing
- if(t.includes('briefing')||t.includes('riepilogo del giorno')||t.includes('riepilogo giornaliero')){
-  dailyBriefing();return true;
- }
+ if(t.includes('modalità silenziosa')){
+  silent=!silent;
 
- // Modalità silenziosa
- if(t.includes('modalita silenziosa')||t.includes('stai zitto')||t.includes('non parlare')){
-  silentMode=true;
-  $('silent').textContent='MODALITÀ SILENZIOSA: SÌ';
-  reply('Modalità silenziosa attivata, Signore.',false);
-  return true;
- }
- if(t.includes('disattiva silenzio')||t.includes('torna a parlare')||t.includes('riattiva la voce')){
-  silentMode=false;
-  $('silent').textContent='MODALITÀ SILENZIOSA: NO';
-  reply('Modalità vocale riattivata, Signore.');
+  $('silent').textContent=
+   'MODALITÀ SILENZIOSA: '+(silent?'SÌ':'NO');
+
+  reply(
+   'Modalità silenziosa '+(silent?'attivata':'disattivata')+', Signore.',
+   false
+  );
+
   return true;
  }
 
- // Ripetizione e interruzione
- if(t==='ripeti'||t.includes('ripeti ultima risposta')){
-  if(lastSpoken)reply(lastSpoken);
-  else reply('Non ho ancora una risposta da ripetere, Signore.');
+ if(t.includes('aiuto')||t.includes('cosa sai fare')){
+  reply('Posso fornire ora e data, meteo, briefing, timer, promemoria e risposte tramite intelligenza artificiale locale.');
   return true;
- }
- if(t.includes('interrompi')||t.includes('ferma la voce')||t.includes('smetti di parlare')){
-  speechSynthesis.cancel();
-  $('reactor').classList.remove('speaking');
-  showStatus('Voce interrotta, Signore');
-  return true;
- }
-
- // Calcoli rapidi
- if(t.startsWith('quanto fa')||t.startsWith('calcola')||t.startsWith('calcolami')||
-    /^\d+\s*[+\-*/x]\s*\d+/.test(t)){
-  const result=calculatorAnswer(t);
-  if(result){reply(result);return true;}
- }
-
- // Saluti
- if(/^(ciao|salve|buongiorno|buonasera|buon pomeriggio|hey jarvis|ehi jarvis)$/.test(t)){
-  const hour=new Date().getHours();
-  const greeting=hour<12?'Buongiorno':hour<18?'Buon pomeriggio':'Buonasera';
-  reply(greeting+', Signore. È un piacere sentirla. Come posso esserle utile?');return true;
- }
- if(t.includes('buonanotte')){
-  reply('Buonanotte, Signore. Le auguro un riposo sereno.');return true;
- }
- if(t.includes('come stai')||t.includes('come va')){
-  reply('Sto funzionando regolarmente, Signore. Grazie per avermelo chiesto.');return true;
- }
- if(t.includes('grazie')){
-  reply('È un piacere, Signore. Sono sempre a sua disposizione.');return true;
- }
- if(t.includes('prego')){
-  reply('A sua disposizione, Signore.');return true;
- }
-
- // Identità e capacità
- if(t.includes('chi sei')||t.includes('come ti chiami')){
-  reply('Sono J.A.R.V.I.S., il suo assistente personale. Sono qui per aiutarla nelle attività quotidiane, rispondere alle sue domande e gestire le funzioni disponibili.');return true;
- }
- if(t.includes('chi ti ha creato')||t.includes('chi ti ha programmato')){
-  reply('Sono stato configurato per lei, Signore, come assistente personale sul suo dispositivo.');return true;
- }
- if(t.includes('cosa sai fare')||t.includes('cosa puoi fare')||t.includes('aiutarmi')){
-  reply('Posso conversare con lei, rispondere a domande, comunicarle data e ora, consultare il meteo, impostare timer e promemoria e svolgere calcoli.');return true;
- }
- if(t.includes('sei online')||t.includes('sei connesso')){
-  reply('Le mie funzioni locali sono disponibili. Per alcune informazioni, come il meteo e le risposte del modello, utilizzo la connessione Internet.');return true;
- }
- if(t.includes('sistemi')||t.includes('rapporto sullo stato')){
-  reply('Tutti i sistemi principali risultano pronti, Signore. Interfaccia e funzioni locali sono operative.');return true;
- }
-
- // Ora e data
- if(t.includes('che ore sono')||t==='dimmi l ora'||t.includes('orario')){
-  reply('Sono le '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+', Signore.');return true;
- }
- if(t.includes('che giorno e')||t.includes('che data e')||t.includes('data di oggi')){
-  reply('Oggi è '+new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+', Signore.');return true;
- }
- if(t.includes('che giorno della settimana')){
-  reply('Oggi è '+new Date().toLocaleDateString('it-IT',{weekday:'long'})+', Signore.');return true;
- }
-
- // Meteo
- if(t.includes('meteo')||t.includes('tempo oggi')||t.includes('previsioni')){
-  (async()=>{try{await reply(await getWeather())}catch(e){await reply('Non riesco a recuperare il meteo. Verifichi il permesso di accesso alla posizione, Signore.')}})();
-  return true;
- }
-
- // Risposte di cortesia e intrattenimento
- if(t.includes('sei intelligente')){
-  reply('Cerco di essere all’altezza delle sue aspettative, Signore. Ho ancora molto da imparare.');return true;
- }
- if(t.includes('raccontami una battuta')||t.includes('dimmi una barzelletta')){
-  reply('Certamente, Signore. Perché il computer è andato dal medico? Perché aveva un virus!');return true;
- }
- if(t.includes('mi annoio')){
-  reply('Potremmo fare un gioco di parole, parlare di tecnologia oppure scoprire qualcosa di interessante. Cosa preferisce, Signore?');return true;
- }
- if(t.includes('sei un robot')||t.includes('sei umano')){
-  reply('Sono un assistente digitale, Signore. Non sono una persona, ma posso dialogare con lei e aiutarla.');return true;
- }
- if(t.includes('buon lavoro')){
-  reply('La ringrazio, Signore. Procedo immediatamente.');return true;
- }
- if(t.includes('aiuto')||t==='comandi'){
-  reply('Può chiedermi l’ora, la data, il meteo o un briefing. Può impostare timer e promemoria, chiedermi calcoli oppure farmi domande e conversare con me.');return true;
  }
 
  return false;
 }
-
-async function askAI(text){
+ 
+async function askAI(prompt){
  if(!generator){
-  await reply('Il motore di intelligenza artificiale non è ancora pronto, Signore. Tocchi prima il pulsante di avvio.');
+  reply('L’intelligenza artificiale non è ancora stata avviata. Prema prima AVVIA INTELLIGENZA ARTIFICIALE, Signore.');
   return;
  }
- if(busy)return;
- busy=true;
- showStatus('Sto elaborando la risposta...');
+
+ showStatus('Sto elaborando la richiesta…');
+
  try{
-  history.push({role:'user',content:text});
-  history=history.slice(-6);
-  const messages=[
-   {role:'system',content:
-    'Sei J.A.R.V.I.S., assistente personale elegante e professionale. Rispondi esclusivamente in italiano corretto. Rivolgiti sempre all’utente chiamandolo Signore. Usa frasi naturali, concise e precise. Non inventare dati, non usare parole in altre lingue, non descrivere il tuo processo interno. Se non conosci una risposta, ammettilo. Rispondi normalmente in massimo 3 frasi.'},
-   ...history
-  ];
-  const result=await generator(messages,{
-   max_new_tokens:65,
-   do_sample:false,
+  const result=await generator(prompt,{
+   max_new_tokens:180,
+   do_sample:true,
+   temperature:.65,
+   top_p:.9,
    repetition_penalty:1.12
   });
-  let output=result?.[0]?.generated_text;
-  if(Array.isArray(output)){
-   output=output.filter(x=>x.role==='assistant').at(-1)?.content;
+
+  let answer=result[0].generated_text;
+
+  if(Array.isArray(answer)){
+   answer=answer.map(x=>x.content||'').join(' ');
+  }else if(typeof answer==='string'&&answer.includes(prompt)){
+   answer=answer.slice(answer.lastIndexOf(prompt)+prompt.length);
   }
-  if(typeof output!=='string')output='';
-  output=output.trim();
-  if(!output)output='Mi dispiace, Signore. Non sono riuscito a formulare una risposta.';
-  output=output.replace(/^(J\.A\.R\.V\.I\.S\.|Jarvis:)\s*/i,'').trim();
-  history.push({role:'assistant',content:output});
-  history=history.slice(-6);
-  await reply(output);
+
+  answer=String(answer).trim().replace(/^(assistant|Jarvis)\s*[:：-]?\s*/i,'');
+
+  reply(answer||'Mi dispiace, Signore. Non sono riuscito a formulare una risposta.');
+
  }catch(e){
   console.error(e);
-  await reply('Mi dispiace, Signore. Ho incontrato un problema durante la generazione della risposta.');
- }finally{
-  busy=false;
-  showStatus(generator?'Intelligenza artificiale pronta':'In attesa');
+  reply('Si è verificato un problema durante la risposta. Riprovi, Signore.');
  }
 }
 
-async function sendMessage(){
- const text=$('input').value.trim();
- if(!text||busy)return;
- $('input').value='';
- addMessage(text,'user');
- if(quickAnswer(text))return;
- await askAI(text);
+async function sendCommand(){
+ const value=$('command').value.trim();
+
+ if(!value)return;
+
+ $('command').value='';
+
+ if(!localCommand(value)){
+  await askAI(
+   'Sei J.A.R.V.I.S., un assistente personale elegante e competente. Rispondi in italiano, in modo naturale, conciso e rispettoso. Rivolgiti all’utente chiamandolo Signore.\nUtente: '+
+   value+
+   '\nJ.A.R.V.I.S.:'
+  );
+ }
 }
 
-$('send').addEventListener('click',sendMessage);
-$('input').addEventListener('keydown',e=>{
- if(e.key==='Enter')sendMessage();
+$('send').addEventListener('click',sendCommand);
+
+$('command').addEventListener('keydown',e=>{
+ if(e.key==='Enter')sendCommand();
 });
 
-$('repeat').addEventListener('click',()=>{
- if(lastSpoken) speak(lastSpoken);
- else reply('Non ho ancora una risposta da ripetere, Signore.');
-});
+$('weather').addEventListener('click',getWeather);
 
-$('stop').addEventListener('click',()=>{
- if('speechSynthesis' in window)speechSynthesis.cancel();
- $('reactor').classList.remove('speaking');
- showStatus('Voce interrotta, Signore');
+$('briefing').addEventListener('click',()=>{
+ localCommand('briefing');
 });
 
 $('silent').addEventListener('click',()=>{
- silentMode=!silentMode;
- $('silent').textContent='MODALITÀ SILENZIOSA: '+(silentMode?'SÌ':'NO');
- if(silentMode){
-  speechSynthesis.cancel();
-  $('reactor').classList.remove('speaking');
-  reply('Modalità silenziosa attivata, Signore.',false);
- }else{
-  reply('Modalità vocale riattivata, Signore.');
+ localCommand('modalità silenziosa');
+});
+
+$('stopVoice').addEventListener('click',()=>{
+ if('speechSynthesis' in window){
+  window.speechSynthesis.cancel();
  }
+ showStatus('Voce interrotta.');
 });
 
 $('load').addEventListener('click',async()=>{
- if(generator)return;
+ if(loading)return;
+
+ if(generator){
+  reply('Intelligenza artificiale già attiva, Signore.');
+  return;
+ }
+
+ loading=true;
  $('load').disabled=true;
- showStatus('Caricamento del modello Qwen. Attenda, Signore...');
+ showStatus('Preparazione del motore AI…');
+
  try{
-  generator=await pipeline('text-generation',MODEL,{
-   dtype:'q4',
-   device:'wasm',
-   progress_callback:(p)=>{
-    if(p.status==='progress'&&p.progress!=null){
-     showStatus('Caricamento Qwen: '+Math.round(p.progr
+  const {pipeline}=await import(
+   'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2'
+  );
+
+  generator=await pipeline(
+   'text-generation',
+   MODEL,
+   {
+    dtype:'q4',
+    device:'wasm',
+    progress_callback:p=>{
+     if(p.status==='progress'&&p.progress!=null){
+      showStatus('Caricamento modello: '+Math.round(p.progress)+'%');
+     }else if(p.status==='initiate'){
+      showStatus('Download modello in corso…');
+     }else if(p.status==='done'){
+      showStatus('Componente scaricato.');
+     }
+    }
+   }
+  );
+
+  reply('Intelligenza artificiale pronta. Sono operativo, Signore.');
+
+ }catch(e){
+  console.error(e);
+  reply('Non sono riuscito ad avviare il modello AI. Verifichi la connessione e riprovi.');
+ }finally{
+  loading=false;
+  $('load').disabled=false;
+ }
+});
+
+$('talk').addEventListener('click',()=>{
+ const SpeechRecognition=
+  window.SpeechRecognition||window.webkitSpeechRecognition;
+
+ if(!SpeechRecognition){
+  reply('Il riconoscimento vocale non è supportato da questo browser. Può usare il campo di testo, Signore.');
+  return;
+ }
+
+ if(recognition){
+  try{recognition.stop()}catch(e){}
+  recognition=null;
+  $('reactor').classList.remove('listening');
+  $('talk').textContent='🎙 PARLA';
+  return;
+ }
+
+ recognition=new SpeechRecognition();
+ recognition.lang='it-IT';
+ recognition.interimResults=false;
+ recognition.maxAlternatives=1;
+
+ recognition.onstart=()=>{
+  $('reactor').classList.add('listening');
+  $('talk').textContent='ASCOLTO…';
+  showStatus('La ascolto, Signore.');
+ };
+
+ recognition.onresult=async event=>{
+  $('command').value=event.results[0][0].transcript;
+  await sendCommand();
+ };
+
+ recognition.onerror=event=>{
+  showStatus('Riconoscimento vocale: '+event.error);
+ };
+
+ recognition.onend=()=>{
+  $('reactor').classList.remove('listening');
+  $('talk').textContent='🎙 PARLA';
+  recognition=null;
+ };
+
+ try{
+  recognition.start();
+ }catch(e){
+  reply('Non riesco ad avviare il microfono. Riprovi, Signore.');
+ }
+});
+
+window.addEventListener('load',()=>{
+ setTimeout(()=>{
+  if('speechSynthesis' in window){
+   window.speechSynthesis.getVoices();
+  }
+ },300);
+});
+
+</script>
+</body>
+</html>
